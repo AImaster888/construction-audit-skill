@@ -1,10 +1,10 @@
 # -*- coding: utf-8 -*-
-"""查核委員紀錄表套版程式（公開版） v1.10 2026-12-09
+"""查核委員紀錄表套版程式（公開版） v1.11 2026-12-09
 
 用法：python fill_audit.py 輸入.json 輸出.docx
 JSON 欄位見 SKILL.md。範本：../templates/查核委員紀錄表-112.9版.docx（行政院公共工程委員會公開表單），
 各段落位置以該範本結構為準（範本換版要重新對位）。
-功能：套版前檢查缺點代號都在代號表內；（❓…）轉紅字請人工確認；各欄可填優點；未給進度時清掉範本示範數字；拒收不認得的欄位。
+功能：套版前檢查括號內代號都在代號表內、情節只能是 [L]／[M]／[S]；進度與分數的欄位名也檢查；（❓…）轉紅字請人工確認；各欄可填優點；未給進度時清掉範本示範數字；拒收不認得的欄位。
 """
 import copy
 import json
@@ -26,21 +26,51 @@ RED = RGBColor(0xFF, 0x00, 0x00)
 
 
 def check_codes(data):
-    """缺失句尾的（代號[情節]）必須在 references 代號表裡查得到，否則中止。"""
+    """括號內的代號（含❓建議代號）都要在 references 代號表查得到，情節只能是 [L]／[M]／[S]，否則中止。"""
     known = set()
     for f in REFS.glob("扣點代號表-*.md"):
         known |= set(re.findall(r"^- `([\d.]+)`", f.read_text(encoding="utf-8"), re.M))
     texts = [s for v in data.values() if isinstance(v, list) for s in v if isinstance(s, str)]
     texts.append(str(data.get("進度", {}).get("異常說明", "")))  # 6.01 進度缺失寫在這裡
+
+    def problem(tok):
+        m = re.match(r"^([4-7](?:\.\d{1,3})+)(.*)$", tok)
+        if not m:
+            return f"{tok}（代號格式不符）"
+        code, sev = m.groups()
+        if code not in known:
+            return f"{tok}（代號表查無）"
+        if code.startswith("7."):
+            return f"{tok}（規劃設計 7.xx 不加情節）" if sev else None
+        return None if sev in ("[L]", "[M]", "[S]") else f"{tok}（情節只能是 [L]／[M]／[S]）"
+
     bad = []
     for s in texts:
-        for m in re.finditer(r"（([4-7](?:\.\d{2,3}){1,4})(\[[LMS]\])?）", s):
-            if m.group(1) not in known:
-                bad.append(m.group(1))
-        for m in UNSURE.finditer(s):  # 待人工確認的建議代號也要真的存在
-            bad += [c for c in re.findall(r"[4-7](?:\.\d{2,3}){1,4}", m.group(1)) if c not in known]
+        for m in re.finditer(r"（([^（）]*)）", s):
+            inner = m.group(1).strip()
+            if inner.startswith("❓"):  # 待人工確認的建議代號也要真的存在
+                toks = [x.strip() for x in inner[1:].split("／") if x.strip()]
+            elif re.match(r"[4-7]\.\d", inner):
+                toks = [inner]
+            else:
+                continue
+            bad += [e for e in map(problem, toks) if e]
     if bad:
-        sys.exit(f"代號表查無這些代號，不套版：{bad}")
+        sys.exit(f"代號有問題，不套版：{bad}")
+
+
+def check_nested(data):
+    """進度、分數裡的欄位名也要檢查，打錯字不能默默漏掉。"""
+    pg = data.get("進度", {})
+    if not isinstance(pg, dict) or set(pg) - {"預定", "實際", "異常說明"}:
+        sys.exit(f"進度只能有 預定、實際、異常說明：{pg}")
+    for k in ("預定", "實際"):
+        if k in pg and not isinstance(pg[k], (int, float)):
+            sys.exit(f"進度.{k} 要是數字：{pg[k]!r}")
+    sc = data.get("分數")
+    caps = {"QA1", "QA2", "QB", "W1", "W2", "W3", "P"}
+    if sc and (not isinstance(sc, dict) or set(sc) != caps):
+        sys.exit(f"分數要剛好七項 {sorted(caps)}，收到：{sc}")
 
 # 各單位缺失清單在範本中的編號清單 numId（範本固定，換版要重查）
 KEYS = {"列管計畫名稱", "標案名稱", "稽核日期", "QA1", "QA2", "QB", "W1", "W2", "W3", "進度",
@@ -233,6 +263,7 @@ def main(json_path, out_path):
     # 查核表的日期／委員可寫「查核日期」「查核委員」，兩種名稱都收
     date = data.get("查核日期") or data.get("稽核日期", "")
     member = data.get("查核委員") or data.get("稽核委員", "")
+    check_nested(data)
     check_codes(data)
     d = docx.Document(TEMPLATES[kind])
     t = d.tables[0]
@@ -254,7 +285,7 @@ def main(json_path, out_path):
     plan, act = pg.get("預定"), pg.get("實際")
     num = lambda v: "　　" if v is None else f"{float(v):.2f}"
     auto = f"{float(act) - float(plan):+.2f}％" if plan is not None and act is not None else ""
-    note = pg.get("異常說明") or auto
+    note = "；".join(x for x in (auto, pg.get("異常說明", "")) if x)  # 差值與異常說明都顯示
     set_para_text(t.rows[9].cells[0].paragraphs[1],
                   f"預定進度：{num(plan)}％    ；實際進度：{num(act)}％   ；異常說明：{note}")
 
