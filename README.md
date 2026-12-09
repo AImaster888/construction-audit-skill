@@ -18,7 +18,9 @@
 
 ### 電腦：Claude Code
 
-把 `construction-audit` 資料夾整個複製到：
+最簡單：直接跟 Claude Code 說「幫我從 https://github.com/AImaster888/construction-audit-skill 安裝技能」。
+
+或手動把 `construction-audit` 資料夾整個複製到：
 
 - Windows：`%USERPROFILE%\.claude\skills\`
 - macOS／Linux：`~/.claude/skills/`
@@ -27,7 +29,7 @@
 
 ### 手機／網頁：claude.ai
 
-1. 把 `construction-audit` 資料夾壓成 zip（zip 裡第一層就是 `construction-audit` 資料夾）
+1. 到本頁右側 **Releases** 下載 `construction-audit-skill-v1.10.zip`（不要用綠色 Code 按鈕的「Download ZIP」，那個多包一層資料夾，上傳會失敗）
 2. claude.ai →「設定」→「功能」，開啟程式碼執行與檔案建立，並在「技能」上傳這個 zip
 3. 手機 Claude App 用同一個帳號登入就能用，口述可以直接用語音輸入
 
