@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
-"""查核委員紀錄表套版程式（公開版） v1.11 2026-12-09
+"""查核委員紀錄表套版程式（公開版） v1.13 2026-12-11
 
 用法：python fill_audit.py 輸入.json 輸出.docx
-JSON 欄位見 SKILL.md。範本：../templates/查核委員紀錄表-112.9版.docx（行政院公共工程委員會公開表單），
+JSON 欄位見 SKILL.md。範本：../templates/audit-record-form-112.9.docx（行政院公共工程委員會公開表單），
 各段落位置以該範本結構為準（範本換版要重新對位）。
 功能：套版前檢查括號內代號都在代號表內、情節只能是 [L]／[M]／[S]；進度與分數的欄位名也檢查；（❓…）轉紅字請人工確認；各欄可填優點；未給進度時清掉範本示範數字；拒收不認得的欄位。
 """
@@ -18,7 +18,7 @@ from docx.shared import RGBColor
 
 _TPL = Path(__file__).resolve().parent.parent / "templates"
 # 公開版只附工程會查核委員紀錄表（112.9版）
-TEMPLATES = {"查核": _TPL / "查核委員紀錄表-112.9版.docx"}
+TEMPLATES = {"查核": _TPL / "audit-record-form-112.9.docx"}
 REFS = Path(__file__).resolve().parent.parent / "references"
 # 拿不準的代號寫成（❓建議1／建議2），套版時轉成紅字「請人工確認」
 UNSURE = re.compile(r"（❓([^）]*)）")
@@ -28,7 +28,7 @@ RED = RGBColor(0xFF, 0x00, 0x00)
 def check_codes(data):
     """括號內的代號（含❓建議代號）都要在 references 代號表查得到，情節只能是 [L]／[M]／[S]，否則中止。"""
     known = set()
-    for f in REFS.glob("扣點代號表-*.md"):
+    for f in REFS.glob("deduction-codes-*.md"):
         known |= set(re.findall(r"^- `([\d.]+)`", f.read_text(encoding="utf-8"), re.M))
     texts = [s for v in data.values() if isinstance(v, list) for s in v if isinstance(s, str)]
     texts.append(str(data.get("進度", {}).get("異常說明", "")))  # 6.01 進度缺失寫在這裡

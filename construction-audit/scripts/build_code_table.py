@@ -2,7 +2,7 @@
 
 用法：python build_code_table.py 扣點紀錄表.docx 輸出資料夾 版次
 例：python build_code_table.py 工程施工查核小組查核品質缺失扣點紀錄表.docx ../references 114.10
-產出：扣點代號表-{版次}.md（一般工程）、扣點代號表-{版次}-古蹟.md（文化資產修復工程，檔內有才產）
+產出：deduction-codes-{版次}.md（一般工程）、deduction-codes-{版次}-heritage.md（文化資產修復工程，檔內有才產）
 範本換版時重跑一次即可。
 """
 import re
@@ -59,7 +59,7 @@ def main(docx, outdir, ver):
     split = heads[1] - 2 if len(heads) > 1 else len(paras)
     outdir = Path(outdir)
     outdir.mkdir(parents=True, exist_ok=True)
-    for name, chunk in (('', paras[:split]), ('-古蹟', paras[split:])):
+    for name, suffix, chunk in (('', '', paras[:split]), ('-古蹟', '-heritage', paras[split:])):
         lines = to_lines(chunk)
         if not any(l.startswith('- `') for l in lines):
             continue
@@ -67,7 +67,7 @@ def main(docx, outdir, ver):
         head = (f'# 工程施工查核小組查核品質缺失扣點紀錄表（{ver}版）{name}代號對照\n\n'
                 f'> 由 `scripts/build_code_table.py` 從官方 docx 自動產生，勿手改；共 {n} 條。\n'
                 f'> 格式：`代號` [一般缺失扣點,嚴重缺失扣點] 缺失內容。尾碼 `.99` 為「其他」兜底項。\n')
-        p = outdir / f'扣點代號表-{ver}{name}.md'
+        p = outdir / f'deduction-codes-{ver}{suffix}.md'
         p.write_text(head + '\n'.join(lines) + '\n', encoding='utf-8')
         print(p, n)
 
