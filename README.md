@@ -6,6 +6,11 @@
 
 電腦（Claude Code）和手機／網頁（claude.ai）都能用。
 
+## 說明影片
+
+- 上集｜以前拿紙筆抄，現在一直講就好：https://youtube.com/shorts/eBqPL1kSTM0
+- 下集｜講完說「定案」，查核紀錄表 Word 就出來（含安裝）：https://youtube.com/shorts/gUvC1xI9yts
+
 ## 三句話就會用
 
 | 你說 | AI 做什麼 |
